@@ -166,13 +166,16 @@ function getMergeBranch(body) {
 }
 
 function splitMessage(text, comment_prefix) {
-  const exp = new RegExp(
+  const signedExp = new RegExp(`^Signed-off-by:.*`, "m");
+  const commentExp = new RegExp(
     `^${comment_prefix}.*\n${comment_prefix}.*\n${comment_prefix}`,
     "m",
   );
 
-  const idx = text.search(exp);
-  if (idx === -1) {
+  const signedIdx = text.search(signedExp);
+  const commentIdx = text.search(commentExp);
+
+  if (signedIdx === -1 && commentIdx === -1) {
     return {
       body: text,
       comment: "",
@@ -180,11 +183,12 @@ function splitMessage(text, comment_prefix) {
     };
   }
 
-  const body = text.slice(0, idx).trim();
+  const sliceAt = Math.min(signedIdx, commentIdx);
+  const body = text.slice(0, sliceAt).trim();
 
-  const comment = "\n" + text.slice(idx);
+  const comment = "\n" + text.slice(sliceAt);
 
-  return { body, comment, read_only_index: idx };
+  return { body, comment, read_only_index: sliceAt };
 }
 
 export function isEmptyCommitMessage(text, comment_prefix) {
@@ -206,3 +210,4 @@ export function stripComments(text, comment_prefix) {
   const exp = new RegExp(`\n${comment_prefix}.*$`, "mg");
   return text.replaceAll(exp, "");
 }
+
